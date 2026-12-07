@@ -13,6 +13,7 @@ const PROYECTO_INICIAL = {
   columnas: 1, medianil: 0, anchoColumna: 0,
   filas: 1, lineasPorModulo: 39, lineasMedianil: 0,
   margenDeseado: 72, margenAproximado: 0,
+  medianilManual: false,              // false: el medianil sigue al interlineado; true: lo escribió la persona
   subdivision: 2                      // grilla pequeña: 2 = mitad del interlineado, 3 = tercio, 4 = cuarto, 1 = sin grilla pequeña
 };
 
@@ -104,21 +105,11 @@ function resolverRapido(p) {
   });
 }
 
-// --- MÓDULO 6: SUGERENCIA AUTOMÁTICA PARA EL FORMATO ACTUAL ------------------------------------
-// Devuelve los campos del proyecto ya listos para cargar. El interlineado va en px o pt (mm/cm/in pasan a pt).
-function sugerirProyecto(p) {
-  if (!(p.ppp > 0)) return { ok: false, errores: [RESOLUCION_INVALIDA] };
-  const unidadI = (p.unidad === 'px' || p.unidad === 'pt') ? p.unidad : 'pt';
-  const aUnidadI = v => Grilla.dePuntos(Grilla.aPuntos(v, p.unidad, p.ppp), unidadI, p.ppp);
-  const aPagina = v => Grilla.redondear(Grilla.dePuntos(Grilla.aPuntos(v, unidadI, p.ppp), p.unidad, p.ppp), 6);
-  const s = Grilla.sugerirGrilla({ ancho: aUnidadI(p.ancho), alto: aUnidadI(p.alto) });
-  if (!s.ok) return s;
-  const r = s.resultado, margen = aPagina(r.margen);
-  return { ok: true, errores: [], resumen: { ...r, unidadInterlineado: unidadI, margenEnPagina: margen }, campos: {
-    unidadInterlineado: unidadI, interlineado: Grilla.redondear(r.interlineado, 8), modoMargenes: 'clasico',
-    filas: r.filas, lineasPorModulo: r.lineasPorModulo, lineasMedianil: r.lineasEntreModulos,
-    columnas: r.columnas, medianil: aPagina(r.medianil), anchoColumna: 0,
-    margenSuperior: margen, margenInferior: margen, margenIzquierdo: margen, margenDerecho: margen, margenDeseado: margen } };
+// --- MÓDULO 6: MEDIANIL AUTOMÁTICO -----------------------------------------------------------------
+// Por defecto el medianil mide lo mismo que el interlineado, expresado en la unidad de la página.
+function medianilAutomatico(p) {
+  if (!(p.ppp > 0)) return 0;
+  return Grilla.redondear(Grilla.dePuntos(Grilla.aPuntos(p.interlineado, p.unidadInterlineado, p.ppp), p.unidad, p.ppp), 4);
 }
 
-if (typeof module !== 'undefined') module.exports = { PROYECTO_INICIAL, normalizarProyecto, resolverProyecto, resolverBusqueda, resolverRapido, sugerirProyecto };
+if (typeof module !== 'undefined') module.exports = { PROYECTO_INICIAL, normalizarProyecto, resolverProyecto, resolverBusqueda, resolverRapido, medianilAutomatico };

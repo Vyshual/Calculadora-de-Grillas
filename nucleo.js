@@ -153,47 +153,50 @@ function calcularMargenRapido({ alto, interlineado, modulos, margenAproximado = 
   return { ok: true, errores: [], opciones, exacto, sugerencia };
 }
 
-// --- MÓDULO 5D: SUGERENCIA AUTOMÁTICA ("elegir por mí") ---------------------------------------
-/* Entrada: ancho y alto en UNA misma unidad. Devuelve interlineado, módulos, columnas y márgenes
-   (en esa misma unidad) que cierran exacto:
-   - interlineado = alto / N líneas, así la página siempre se divide justo; se prefiere un valor redondo
-   - margen ≈ 9 % del lado menor, siempre múltiplo del interlineado (estilo clásico)
-   - módulos: se busca una cantidad que reparta bien las líneas, con una línea entre módulos */
-function sugerirGrilla({ ancho, alto, lineasObjetivo = 48 }) {
-  if (!(Number.isFinite(ancho) && ancho > 0) || !(Number.isFinite(alto) && alto > 0)) {
-    return { ok: false, errores: ['Cargá primero el ancho y el alto de la página.'] };
+// --- MÓDULO 5E: PROPUESTAS DE MARGEN (modo simple) ---------------------------------------------------
+/* Entrada (pt): ancho, alto, interlineado, columnas, modular (true = grilla con filas), filas,
+   margenes: 'iguales' | 'diferentes'. Medianil = interlineado; entre módulos, una línea.
+   Devuelve tres propuestas (ajustado, equilibrado, amplio) en las que la caja de texto mide un número
+   entero de líneas, así que todo cierra exacto:
+   - iguales: los cuatro márgenes valen lo mismo
+   - diferentes: proporción clásica de libro 2:3:4:6 (izquierdo : superior : derecho : inferior);
+     el margen inferior absorbe el sobrante, así el superior queda en líneas enteras */
+function proponerMargenes({ ancho, alto, interlineado, columnas = 1, modular = false, filas = 1, margenes = 'iguales' }) {
+  const L = interlineado, c = Math.round(columnas), f = modular ? Math.round(filas) : 1;
+  if (![ancho, alto, L].every(v => Number.isFinite(v) && v > 0) || !(c >= 1) || !(f >= 1)) {
+    return { ok: false, errores: ['Revisá el formato, el interlineado, las columnas y las filas.'], propuestas: [] };
   }
-  let mejor = null;
-  for (let lineas = Math.max(12, lineasObjetivo - 12); lineas <= lineasObjetivo + 12; lineas++) {
-    const interlineado = alto / lineas;
-    const puntaje = Math.abs(interlineado - Math.round(interlineado * 2) / 2) + 0.002 * Math.abs(lineas - lineasObjetivo);
-    if (!mejor || puntaje < mejor.puntaje) mejor = { lineas, interlineado, puntaje };
-  }
-  const { lineas, interlineado } = mejor;
-  const lineasMargenBase = Math.max(2, Math.round(0.09 * Math.min(ancho, alto) / interlineado));
-
-  const armar = (lineasMargen, filas, lineasPorModulo) => {
-    const margen = lineasMargen * interlineado;
-    const columnas = ancho > alto * 1.2 ? 2 : 1;                    // apaisado: dos columnas
-    const medianil = columnas > 1 ? interlineado : 0;
-    const anchoColumna = (ancho - 2 * margen - (columnas - 1) * medianil) / columnas;
-    if (!(anchoColumna > 0)) return { ok: false, errores: ['La página es demasiado chica para sugerir una grilla.'] };
-    return { ok: true, errores: [], resultado: { interlineado, lineasPagina: lineas, lineasMargen, filas, lineasPorModulo,
-      lineasEntreModulos: 1, margen, columnas, medianil, anchoColumna } };
-  };
-
-  for (const delta of [0, 1, -1, 2, -2]) {                          // se mueve el margen una o dos líneas si hace falta
-    const lineasMargen = lineasMargenBase + delta;
-    if (lineasMargen < 1) continue;
-    const disponibles = lineas - 2 * lineasMargen;
-    for (const filas of [3, 4, 5, 2, 6, 7, 8]) {
-      const lineasPorModulo = (disponibles - (filas - 1)) / filas;
-      if (Number.isInteger(lineasPorModulo) && lineasPorModulo >= 2) return armar(lineasMargen, filas, lineasPorModulo);
+  const medianil = L, minimoK = 2 * f - 1;
+  const cajaCercana = ideal => Math.max(minimoK, Math.round((ideal + 1) / f) * f - 1);   // k + 1 múltiplo de f: módulos enteros
+  const armar = t => {
+    let k, sup, inf, izq, der;
+    if (margenes === 'iguales') {
+      k = cajaCercana((alto - 2 * t) / L);
+      if ((alto - k * L) / 2 < L - TOLERANCIA && k - f >= minimoK) k -= f;                // al menos una línea de margen
+      sup = inf = izq = der = (alto - k * L) / 2;
+    } else {
+      const u = t / 3.75;
+      sup = Math.max(L, Math.round(3 * u / L) * L);
+      k = cajaCercana((alto - sup - 6 * u) / L);
+      if (alto - sup - k * L < L - TOLERANCIA && k - f >= minimoK) k -= f;
+      inf = alto - sup - k * L;
+      izq = Math.max(L, Math.round(2 * u / L) * L); der = Math.max(izq, Math.round(4 * u / L) * L);
     }
+    if (Math.min(sup, inf, izq, der) < 0.5 * L) return null;
+    const anchoColumna = (ancho - izq - der - (c - 1) * medianil) / c;
+    if (!(anchoColumna >= 4 * L)) return null;                                             // columna demasiado angosta
+    return { interlineado: L, margenes: { superior: sup, inferior: inf, izquierdo: izq, derecho: der }, lineasCaja: k, filas: f,
+      lineasPorModulo: f > 1 ? (k - (f - 1)) / f : k, columnas: c, anchoColumna, medianil };
+  };
+  const propuestas = [], vistas = new Set(), lado = Math.min(ancho, alto);
+  for (const [nombre, fraccion] of [['Ajustado', 0.06], ['Equilibrado', 0.09], ['Amplio', 0.13]]) {
+    let p = null;
+    for (let escala = fraccion, intento = 0; intento < 12 && !p; intento++, escala *= 0.9) p = armar(escala * lado);
+    const clave = p && Object.values(p.margenes).map(v => Math.round(v * 100)).join();
+    if (p && !vistas.has(clave)) { vistas.add(clave); propuestas.push({ nombre, ...p }); }
   }
-  const unica = lineas - 2 * lineasMargenBase;                       // respaldo: un solo módulo
-  return unica >= 1 ? armar(lineasMargenBase, 1, unica)
-                    : { ok: false, errores: ['La página es demasiado chica para sugerir una grilla.'] };
+  return propuestas.length ? { ok: true, errores: [], propuestas, exacto: esEntero(alto / L) }
+                           : { ok: false, errores: ['No hay espacio para esa estructura en este formato: probá con menos columnas o filas.'], propuestas: [] };
 }
 
 // --- MÓDULO 6: BÚSQUEDA INVERSA ----------------------------------------------------------
@@ -213,6 +216,6 @@ function buscarGrillas({ alto, margenDeseado, interlineadoMin = 8, interlineadoM
 }
 
 // --- MÓDULO 7: EXPORTACIÓN ---------------------------------------------------------------
-const Grilla = { aPuntos, dePuntos, redondear, calcularVertical, calcularHorizontal, calcularMargenesHorizontales, calcularMargenRapido, sugerirGrilla, buscarGrillas };
+const Grilla = { aPuntos, dePuntos, redondear, calcularVertical, calcularHorizontal, calcularMargenesHorizontales, calcularMargenRapido, proponerMargenes, buscarGrillas };
 if (typeof module !== 'undefined') module.exports = Grilla;   // Node (pruebas)
 else window.Grilla = Grilla;                                   // Navegador

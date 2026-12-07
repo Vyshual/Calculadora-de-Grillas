@@ -59,9 +59,6 @@ body { margin: 0; background: var(--fondo); color: var(--tinta); font: 16px/1.5 
 .chip[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
 .tarjeta .chip { background: var(--campo); }
 .tarjeta .chip[aria-pressed="true"], .tarjeta .chip.activo { background: var(--acento); color: var(--sobre-acento); }
-.boton-sugerir { width: 100%; min-height: 52px; margin-bottom: 14px; font: inherit; font-size: 1.02rem; font-weight: 800; letter-spacing: 0.03em; color: var(--sobre-acento); background: var(--acento); border: 0; border-radius: 999px; box-shadow: var(--sombra-suave); cursor: pointer; transition: transform 0.12s, filter 0.15s; }
-.boton-sugerir:hover { filter: brightness(1.08); }
-.boton-sugerir:active { transform: scale(0.98); }
 #boton-abrir-todas { margin-top: 4px; }
 
 /* --- MÓDULO 6: TARJETAS DESPLEGABLES -------------------------------------------------------------- */
@@ -147,8 +144,8 @@ dt { color: var(--tinta-suave); } dd { margin: 0; font-weight: 700; text-align: 
 
 /* --- MÓDULO 12: SECCIÓN TIPOGRAFÍA ----------------------------------------------------------------- */
 .secciones { display: flex; gap: 4px; padding: 4px; background: rgba(255, 255, 255, 0.1); border-radius: 999px; }
-.seccion { min-height: 40px; padding: 0 20px; font: inherit; font-weight: 700; color: var(--sobre-panel); background: transparent; border: 0; border-radius: 999px; cursor: pointer; }
-.seccion[aria-current="page"] { background: var(--acento); color: var(--sobre-acento); }
+.seccion, .modo { min-height: 40px; padding: 0 20px; font: inherit; font-weight: 700; color: var(--sobre-panel); background: transparent; border: 0; border-radius: 999px; cursor: pointer; }
+.seccion[aria-current="page"], .modo[aria-current="page"] { background: var(--acento); color: var(--sobre-acento); }
 .espacio-tipo { display: none; grid-template-columns: minmax(340px, 500px) minmax(0, 1fr); }
 body[data-seccion="tipografia"] .espacio-tipo { display: grid; }
 body[data-seccion="tipografia"] .espacio-grilla, body[data-seccion="tipografia"] .pestanas-inferiores { display: none; }
@@ -179,3 +176,30 @@ body[data-seccion="tipografia"] .espacio-grilla, body[data-seccion="tipografia"]
 .visor-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; background: var(--panel); color: var(--sobre-panel); }
 .visor-cuerpo { flex: 1; display: flex; justify-content: center; align-items: flex-start; padding: 16px; overflow: auto; }
 .visor-cuerpo svg { display: block; flex: none; box-shadow: var(--sombra); }
+
+/* --- MÓDULO 14: MODO SIMPLE ------------------------------------------------------------------------------ */
+.espacio-simple { display: none; max-width: 880px; margin: 0 auto; padding: 0 12px 32px; }
+body[data-modo="simple"] .espacio-simple { display: block; }
+body[data-modo="simple"] .espacio-grilla, body[data-modo="simple"] .espacio-tipo, body[data-modo="simple"] .pestanas-inferiores, body[data-modo="simple"] .secciones:not(.modos) { display: none !important; }
+body[data-modo="avanzado"] .espacio-simple { display: none; }
+.espacio-simple .panel { display: block; position: static; max-height: none; }
+.pregunta { margin-bottom: 14px; padding: 16px; background: var(--tarjeta); color: var(--tinta); border-radius: 22px; box-shadow: var(--sombra-suave); }
+.pregunta h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.05rem; }
+.numero { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--acento); color: var(--sobre-acento); font-size: 0.9rem; }
+.pregunta .chip { background: var(--campo); } .pregunta .chip[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
+.pregunta .chips-formato, .opciones-simples { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.pregunta > .chip { margin-top: 12px; }
+.boton-grande { width: 100%; min-height: 54px; margin: 4px 0 18px; font: inherit; font-size: 1.05rem; font-weight: 800; color: var(--sobre-acento); background: var(--acento); border: 0; border-radius: 999px; box-shadow: var(--sombra-suave); cursor: pointer; }
+.titulo-propuestas { margin: 6px 0 12px; font-size: 1.05rem; }
+.propuestas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+.propuesta { padding: 12px; font: inherit; color: var(--tinta); text-align: center; background: var(--tarjeta); border: 3px solid transparent; border-radius: 22px; cursor: pointer; transition: border-color 0.15s, transform 0.12s; }
+.propuesta:hover { border-color: var(--linea); } .propuesta[aria-pressed="true"] { border-color: var(--acento); }
+.propuesta svg { display: block; width: 100%; height: auto; max-height: 190px; margin: 0 auto 8px; }
+.propuesta strong { display: block; } .propuesta small { color: var(--tinta-suave); }
+@media (max-width: 699px) {
+  .propuestas { grid-template-columns: 1fr; }
+  .propuesta { display: grid; grid-template-columns: 90px 1fr; gap: 12px; align-items: center; text-align: left; }
+  .propuesta svg { margin: 0; max-height: 120px; }
+  .barra-superior { flex-wrap: wrap; row-gap: 8px; border-radius: 28px; }
+  .secciones:not(.modos) { order: 3; width: 100%; } .secciones:not(.modos) .seccion { flex: 1; }
+}

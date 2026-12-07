@@ -13,6 +13,10 @@
   <!-- --- BARRA SUPERIOR ---------------------------------------------------------------- -->
   <header class="barra-superior">
     <h1><span class="logo" aria-hidden="true">▦</span><span class="texto-titulo"> Grilla tipográfica</span></h1>
+    <div class="secciones modos" role="group" aria-label="Modo de la app">
+      <button type="button" class="modo" data-modo="simple" aria-current="page">Simple</button>
+      <button type="button" class="modo" data-modo="avanzado" aria-current="false">Avanzado</button>
+    </div>
     <nav class="secciones" aria-label="Secciones de la app">
       <button type="button" class="seccion" data-seccion="grilla" aria-current="page">Grilla</button>
       <button type="button" class="seccion" data-seccion="tipografia" aria-current="false">Tipografía</button>
@@ -36,7 +40,6 @@
       </div>
       <p class="descripcion-objetivo" id="descripcion-objetivo"></p>
 
-      <button type="button" class="boton boton-sugerir" id="boton-sugerir">✦ Elegir por mí</button>
 
       <form id="formulario" autocomplete="off">
 
@@ -124,6 +127,8 @@
               <label>Cantidad<input type="number" name="columnas" min="1" step="1" inputmode="numeric"></label>
               <label>Medianil<input type="number" name="medianil" min="0" step="any" inputmode="decimal"></label>
             </div>
+            <p class="ayuda" id="ayuda-medianil"></p>
+            <button type="button" class="chip" id="boton-medianil-auto">Medianil = interlineado</button>
             <div class="fila">
               <label data-objetivos="margenes">Ancho de columna (opcional)<input type="number" name="anchoColumna" min="0" step="any" inputmode="decimal"></label>
             </div>
@@ -154,7 +159,6 @@
       <span class="pestana" id="titulo-resultado">Resultado</span>
       <div class="contenido-resultado">
         <div id="insignia" class="insignia ok"></div>
-        <div id="nota-sugerencia"></div>
         <div id="mensajes"></div>
         <div class="esquema" id="esquema" hidden></div>
         <dl id="datos"></dl>
@@ -166,6 +170,65 @@
       </div>
     </section>
 
+  </main>
+
+  <!-- --- MODO SIMPLE: preguntas y tres propuestas de margen ---------------------------------- -->
+  <main class="espacio-simple">
+    <section class="panel" aria-labelledby="simple-titulo">
+      <span class="pestana" id="simple-titulo">Tus márgenes</span>
+      <p class="descripcion-objetivo">Respondé estas preguntas y te propongo márgenes que cierran exacto con tu grilla.</p>
+
+      <div class="pregunta">
+        <h2><span class="numero">1</span> ¿Qué formato usás?</h2>
+        <div class="chips-formato" id="s-formatos"></div>
+        <div class="fila">
+          <label>Ancho<input type="number" class="s-campo" data-k="ancho" min="0" step="any" inputmode="decimal"></label>
+          <label>Alto<input type="number" class="s-campo" data-k="alto" min="0" step="any" inputmode="decimal"></label>
+        </div>
+        <div class="fila">
+          <label>Unidad<select class="s-campo" data-k="unidad"><option value="pt">pt</option><option value="px">px</option><option value="mm">mm</option><option value="cm">cm</option><option value="in">pulgadas</option></select></label>
+          <label>Resolución (ppp)<input type="number" class="s-campo" data-k="ppp" min="1" step="any" inputmode="decimal"></label>
+        </div>
+      </div>
+
+      <div class="pregunta">
+        <h2><span class="numero">2</span> ¿Qué letra e interlineado vas a usar?</h2>
+        <div class="fila">
+          <label>Tamaño de letra (<span class="s-unidad-texto"></span>)<input type="number" class="s-campo" data-k="tamano" min="1" step="0.5" inputmode="decimal"></label>
+          <label>Interlineado (<span class="s-unidad-texto"></span>)<input type="number" class="s-campo" data-k="interlineado" min="1" step="0.5" inputmode="decimal"></label>
+        </div>
+        <button type="button" class="chip" id="s-sugerir-interlineado">Interlineado = 1,2 × la letra</button>
+      </div>
+
+      <div class="pregunta">
+        <h2><span class="numero">3</span> ¿Solo columnas o grilla modular?</h2>
+        <div class="opciones-simples" role="group" aria-label="Estructura">
+          <button type="button" class="chip" data-estructura="columnas">Solo columnas</button>
+          <button type="button" class="chip" data-estructura="modular">Grilla modular (columnas y filas)</button>
+        </div>
+        <div class="fila">
+          <label>Columnas<input type="number" class="s-campo" data-k="columnas" min="1" max="8" step="1" inputmode="numeric"></label>
+          <label id="s-etiqueta-filas">Filas<input type="number" class="s-campo" data-k="filas" min="1" max="12" step="1" inputmode="numeric"></label>
+        </div>
+        <p class="ayuda">El espacio entre columnas es igual al interlineado; entre filas, una línea.</p>
+      </div>
+
+      <div class="pregunta">
+        <h2><span class="numero">4</span> ¿Cómo querés los márgenes?</h2>
+        <div class="opciones-simples" role="group" aria-label="Márgenes">
+          <button type="button" class="chip" data-margenes="iguales">Todos iguales</button>
+          <button type="button" class="chip" data-margenes="diferentes">Diferentes en cada lado</button>
+        </div>
+      </div>
+
+      <button type="button" class="boton boton-grande" id="s-ver">Ver propuestas</button>
+
+      <div id="s-resultados" hidden>
+        <h2 class="titulo-propuestas">Elegí una propuesta</h2>
+        <div class="propuestas" id="s-propuestas"></div>
+        <div class="contenido-resultado" id="s-detalle"></div>
+      </div>
+    </section>
   </main>
 
   <!-- --- SECCIÓN TIPOGRAFÍA: jerarquías sobre la grilla ------------------------------------- -->
@@ -235,5 +298,6 @@
   <script src="app.js"></script>
   <script src="lectura.js"></script>
   <script src="tipografia.js"></script>
+  <script src="simple.js"></script>
 </body>
 </html>

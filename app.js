@@ -6,7 +6,7 @@
 // --- MÓDULO 1: REFERENCIAS Y ESTADO DE LA PANTALLA ----------------------------------------------
 const $ = id => document.getElementById(id);
 const formulario = $('formulario'), lienzo = $('lienzo'), cajaMensajes = $('mensajes'), listaDatos = $('datos');
-const listaOpciones = $('opciones'), insignia = $('insignia'), notaSugerencia = $('nota-sugerencia'), esquema = $('esquema');
+const listaOpciones = $('opciones'), insignia = $('insignia'), esquema = $('esquema');
 const tarjetas = [...formulario.querySelectorAll('details.tarjeta')];   // solo las del formulario de la grilla
 const esCelular = matchMedia('(max-width: 699px)');
 let proyecto = cargarProyecto();
@@ -62,7 +62,18 @@ function pintarEstado(errores, avisos) {
 }
 
 // --- MÓDULO 5: RESULTADOS (calcula según el objetivo y actualiza todo) --------------------------------------
+// El medianil sigue al interlineado mientras la persona no lo escriba a mano
+function sincronizarMedianil() {
+  if (proyecto.medianilManual) { $('ayuda-medianil').textContent = 'Medianil escrito a mano.'; $('boton-medianil-auto').hidden = false; return; }
+  const automatico = medianilAutomatico(proyecto);
+  if (proyecto.medianil !== automatico) { proyecto.medianil = automatico; guardarProyecto(proyecto); }
+  if (formulario.medianil !== document.activeElement) formulario.medianil.value = proyecto.medianil;
+  $('ayuda-medianil').textContent = 'Por defecto, igual al interlineado. Si lo cambiás, queda como lo escribas.';
+  $('boton-medianil-auto').hidden = true;
+}
+
 function mostrarResultados() {
+  sincronizarMedianil();
   const objetivo = proyecto.objetivo, filas = [], opciones = [];
   let errores = [], avisos = [], dibujo = null;
 
@@ -85,6 +96,7 @@ function mostrarResultados() {
     const res = resolverProyecto(proyecto), { vertical, horizontal, medidas } = res;
     errores = [...vertical.errores, ...horizontal.errores];
     avisos = [...vertical.avisos, ...horizontal.avisos];
+    if (proyecto.columnas > 1 && proyecto.medianil + 1e-6 < medianilAutomatico(proyecto)) avisos.push('El medianil es menor que el interlineado: las columnas pueden quedar muy apretadas.');
     dibujo = res;
     if (vertical.ok) filas.push(['Margen superior', aTexto(vertical.resultado.margenSuperior)], ['Margen inferior', aTexto(vertical.resultado.margenInferior)]);
     if (horizontal.ok) filas.push(['Margen izquierdo', aTexto(medidas.margenIzquierdo)], ['Margen derecho', aTexto(medidas.margenDerecho)]);
@@ -182,7 +194,7 @@ function irAVista(nombre) {
 }
 
 document.querySelectorAll('.chip-objetivo').forEach(b => b.addEventListener('click', () => {
-  proyecto.objetivo = b.dataset.objetivo; guardarProyecto(proyecto); notaSugerencia.innerHTML = '';
+  proyecto.objetivo = b.dataset.objetivo; guardarProyecto(proyecto); 
   actualizarObjetivo(); mostrarResultados();
 }));
 document.querySelectorAll('[data-siguiente]').forEach(b => b.addEventListener('click', () => {
@@ -207,22 +219,9 @@ FORMATOS.forEach(f => {
   b.addEventListener('click', () => {
     Object.assign(proyecto, { unidad: f.unidad, ancho: f.ancho, alto: f.alto, ppp: f.ppp });
     Object.assign(proyecto, f.unidad === 'px' ? { unidadInterlineado: 'px', interlineado: 24 } : { unidadInterlineado: 'pt', interlineado: 14 });
-    guardarProyecto(proyecto); notaSugerencia.innerHTML = ''; ponerEnFormulario(); mostrarResultados();
+    guardarProyecto(proyecto); ponerEnFormulario(); mostrarResultados();
   });
   $('chips-formato').appendChild(b);
-});
-
-$('boton-sugerir').addEventListener('click', () => {
-  const s = sugerirProyecto(proyecto);
-  if (!s.ok) { notaSugerencia.innerHTML = s.errores.map(t => mensaje('error', t)).join(''); if (esCelular.matches) irAVista('resultados'); return; }
-  Object.assign(proyecto, s.campos);
-  if (!['margenes', 'verificar'].includes(proyecto.objetivo)) proyecto.objetivo = 'margenes';   // para ver los cuatro márgenes
-  guardarProyecto(proyecto); ponerEnFormulario(); actualizarObjetivo(); mostrarResultados();
-  const r = s.resumen;
-  notaSugerencia.innerHTML = mensaje('ok', `Elegí por vos: interlineado de ${r2(r.interlineado)} ${r.unidadInterlineado}, ` +
-    `${r.filas} ${r.filas === 1 ? 'módulo' : 'módulos'} de ${r.lineasPorModulo} líneas, ${r.columnas} ${r.columnas === 1 ? 'columna' : 'columnas'} ` +
-    `y márgenes de ${r2(r.margenEnPagina)} ${proyecto.unidad}. Todo cierra exacto.`);
-  if (esCelular.matches) irAVista('resultados');
 });
 
 listaOpciones.addEventListener('click', e => {         // "Usar ›": carga la opción elegida y pasa a ver los cuatro márgenes
@@ -233,17 +232,19 @@ listaOpciones.addEventListener('click', e => {         // "Usar ›": carga la o
   guardarProyecto(proyecto); ponerEnFormulario(); actualizarObjetivo(); mostrarResultados();
 });
 
+$('boton-medianil-auto').addEventListener('click', () => { proyecto.medianilManual = false; guardarProyecto(proyecto); mostrarResultados(); });
 $('boton-restablecer').addEventListener('click', () => {
   proyecto = normalizarProyecto({ objetivo: proyecto.objetivo });
-  guardarProyecto(proyecto); notaSugerencia.innerHTML = ''; ponerEnFormulario(); mostrarResultados();
+  guardarProyecto(proyecto); ponerEnFormulario(); mostrarResultados();
 });
 
 // --- MÓDULO 10: EVENTOS DEL FORMULARIO E INICIO ------------------------------------------------------------------------------
 formulario.addEventListener('submit', e => e.preventDefault());
 formulario.addEventListener('input', e => {
   if (!e.target.name) return;
-  notaSugerencia.innerHTML = '';
-  leerCampo(e.target); guardarProyecto(proyecto); mostrarResultados();
+  leerCampo(e.target);
+  if (e.target.name === 'medianil') proyecto.medianilManual = true;
+  guardarProyecto(proyecto); mostrarResultados();
 });
 
 ponerEnFormulario();
